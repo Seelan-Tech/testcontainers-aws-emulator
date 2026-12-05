@@ -3,6 +3,7 @@ package com.seelantech.testcontainers.awsemulator;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.dockerjava.api.exception.NotFoundException;
+import com.github.dockerjava.api.model.ExposedPort;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
@@ -67,7 +68,18 @@ class EmulatorConsoleTest {
                 );
                 assertThat(created.path("ok").asBoolean()).as(created.toString()).isTrue();
 
-                // the host's endpoint still works after the network change, and sees what the console did
+                // joining the console's network must not have moved the published port
+                assertThat(
+                    emulator
+                        .getCurrentContainerInfo()
+                        .getNetworkSettings()
+                        .getPorts()
+                        .getBindings()
+                        .get(ExposedPort.tcp(9297))[0].getHostPortSpec()
+                )
+                    .isEqualTo(String.valueOf(emulator.getMappedPort(9297)));
+
+                // the host's endpoint sees what the console did
                 try (
                     S3Client s3 = S3Client
                         .builder()

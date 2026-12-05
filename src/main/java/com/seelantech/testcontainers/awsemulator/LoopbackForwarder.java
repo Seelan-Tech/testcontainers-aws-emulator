@@ -27,11 +27,13 @@ final class LoopbackForwarder implements Closeable {
 
     private final Set<Socket> sockets = ConcurrentHashMap.newKeySet();
 
+    private final Thread acceptor;
+
     LoopbackForwarder(String targetHost, int targetPort) throws IOException {
         this.targetHost = targetHost;
         this.targetPort = targetPort;
         this.server = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
-        daemon(this::accept);
+        this.acceptor = daemon(this::accept);
     }
 
     int getPort() {
@@ -100,6 +102,12 @@ final class LoopbackForwarder implements Closeable {
     @Override
     public void close() {
         closeQuietly(server);
+        // On Linux the port stays open until the thread blocked in accept() has left it.
+        try {
+            acceptor.join(5_000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
         sockets.forEach(LoopbackForwarder::closeQuietly);
     }
 }

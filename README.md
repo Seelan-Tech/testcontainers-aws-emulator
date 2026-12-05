@@ -54,7 +54,7 @@ try (AwsEmulatorContainer emulator = new AwsEmulatorContainer().withConsole()) {
 With your console running, a target named `Test emulator <container id>` appears and is removed when the container
 stops. `withConsole(URI)` takes another local address. No change to the console is needed.
 
-- The library joins the emulator to the console's Docker network and gives the console this run's keys and
+- The library joins the emulator to the console's Docker network before it starts, and gives the console this run's keys and
   certificate. Only a console on `localhost` is accepted.
 - If no console answers, the test runs as usual and a warning is logged.
 - A target left by a killed test run is removed the next time `withConsole` is used.

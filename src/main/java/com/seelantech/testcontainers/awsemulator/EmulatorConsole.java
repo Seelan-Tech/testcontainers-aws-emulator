@@ -41,6 +41,17 @@ final class EmulatorConsole {
     }
 
     /**
+     * If the console runs in Docker, connects the emulator to its network. Call before the container starts:
+     * connecting a running container can move its published ports.
+     */
+    void joinNetwork(String containerId) {
+        String network = consoleNetwork();
+        if (network != null && !networksOf(containerId).containsKey(network)) {
+            docker.connectToNetworkCmd().withContainerId(containerId).withNetworkId(network).exec();
+        }
+    }
+
+    /**
      * Adds a target for the emulator in {@code containerId}.
      *
      * @return the id of the new target
@@ -54,7 +65,6 @@ final class EmulatorConsole {
         String secretKey,
         String caPem
     ) throws IOException {
-        // Also proves that the console answers, before any Docker network is changed.
         removeStaleTargets();
 
         ObjectNode target = JSON
@@ -94,9 +104,23 @@ final class EmulatorConsole {
         }
     }
 
-    // A console in Docker cannot reach the host's loopback, so the emulator joins the console's network.
-    private String endpointFromConsole(String containerId, int emulatorPort, URI hostEndpoint) {
-        String network = docker
+    // A console in Docker cannot reach the host's loopback, so it uses the emulator's address on its own network.
+    private String endpointFromConsole(String containerId, int emulatorPort, URI hostEndpoint) throws IOException {
+        String network = consoleNetwork();
+        if (network == null) {
+            // the console runs directly on this machine
+            return hostEndpoint.toString();
+        }
+        ContainerNetwork attached = networksOf(containerId).get(network);
+        if (attached == null) {
+            // e.g. a reused container that was created without the console
+            throw new IOException("The emulator was not connected to the console's network " + network);
+        }
+        return "https://" + attached.getIpAddress() + ":" + emulatorPort;
+    }
+
+    private String consoleNetwork() {
+        return docker
             .listContainersCmd()
             .exec()
             .stream()
@@ -107,14 +131,6 @@ final class EmulatorConsole {
             .filter(name -> !name.equals("host") && !name.equals("none"))
             .findFirst()
             .orElse(null);
-        if (network == null) {
-            // the console runs directly on this machine
-            return hostEndpoint.toString();
-        }
-        if (!networksOf(containerId).containsKey(network)) {
-            docker.connectToNetworkCmd().withContainerId(containerId).withNetworkId(network).exec();
-        }
-        return "https://" + networksOf(containerId).get(network).getIpAddress() + ":" + emulatorPort;
     }
 
     private boolean publishesConsolePort(Container container) {
