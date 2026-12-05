@@ -152,6 +152,25 @@ public class AwsEmulatorContainer extends GenericContainer<AwsEmulatorContainer>
     }
 
     @Override
+    protected void containerIsCreated(String containerId) {
+        if (consoleUrl == null) {
+            return;
+        }
+        try {
+            new EmulatorConsole(consoleUrl, getDockerClient()).joinNetwork(containerId);
+        } catch (RuntimeException e) {
+            logger().warn("Could not join the network of Emulator Console at {}: {}", consoleUrl, e.toString());
+        }
+    }
+
+    // Overriding containerIsCreated disables reuse by default. It is safe here: a reused container keeps the
+    // networks it was created with, and everything else is read again in containerIsStarted.
+    @Override
+    protected boolean canBeReused() {
+        return true;
+    }
+
+    @Override
     protected void containerIsStarted(InspectContainerResponse containerInfo) {
         String stateDir = getEnvMap().get("HOME") + "/.aws/emulator/" + PORT;
         caCertificatePem = readFile(stateDir + "/ca.pem");
