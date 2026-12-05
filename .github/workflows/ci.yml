@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+
+      # Without the image the main console test skips itself. The tag is read from the test, its only home.
+      - name: Pull Emulator Console
+        run: |
+          image=$(grep -oE 'ghcr\.io/seelan-tech/emulator-console:[^"]+' \
+            src/test/java/com/seelantech/testcontainers/awsemulator/EmulatorConsoleTest.java)
+          docker pull "$image"
+
+      # The first test to need it also builds the emulator image from AWS's signed package.
+      - name: Build and test
+        run: ./gradlew build --console=plain
+
+      - name: Fail if any test was skipped
+        run: |
+          if grep -l '<skipped' build/test-results/test/*.xml; then
+            echo "::error::Tests were skipped; every test must run in CI"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: test-report
+          path: build/reports/tests/test/
+          retention-days: 14

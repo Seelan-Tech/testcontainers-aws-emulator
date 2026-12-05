@@ -76,3 +76,8 @@ at a forwarder in the test JVM, on loopback, which relays the encrypted bytes. N
 
 Update `DEFAULT_VERSION` and `ARG EMULATOR_VERSION` in
 `src/main/resources/com/seelantech/testcontainers/awsemulator/Dockerfile`.
+
+## License
+
+[MIT](LICENSE), copyright Seelan Technologies LLC. The AWS Emulator is a separate project with its own license; this
+repository does not contain it.
