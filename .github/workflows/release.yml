@@ -1,7 +1,7 @@
 name: Release
 
 # Publishing a GitHub release tagged v<version> uploads that version to Maven Central.
-# The upload waits in the Central Portal until someone publishes it there.
+# The upload is checked by the Central Portal, then waits there until someone publishes it.
 on:
   release:
     types: [published]
@@ -41,4 +41,12 @@ jobs:
             echo "::error::The release tag must look like v1.2.3"
             exit 1
           fi
-          ./gradlew publishToMavenCentral "-Pversion=${TAG#v}" --no-configuration-cache --console=plain
+          set -o pipefail
+          ./gradlew publishToMavenCentral "-Pversion=${TAG#v}" --no-configuration-cache --console=plain 2>&1 | tee gradle.log
+
+      # The plugin does not wait for validation of a manual release, so ask the Portal. This never publishes.
+      - name: Wait for validation
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+        run: .github/scripts/await-validation.sh gradle.log
