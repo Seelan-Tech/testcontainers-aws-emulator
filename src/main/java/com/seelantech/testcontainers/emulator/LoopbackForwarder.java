@@ -1,4 +1,4 @@
-package com.seelantech.testcontainers.awsemulator;
+package com.seelantech.testcontainers.emulator;
 
 import java.io.Closeable;
 import java.io.IOException;
@@ -85,7 +85,7 @@ final class LoopbackForwarder implements Closeable {
     }
 
     private static Thread daemon(Runnable task) {
-        Thread thread = new Thread(task, "aws-emulator-forwarder");
+        Thread thread = new Thread(task, "emulator-forwarder");
         thread.setDaemon(true);
         thread.start();
         return thread;

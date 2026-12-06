@@ -1,4 +1,4 @@
-package com.seelantech.testcontainers.awsemulator;
+package com.seelantech.testcontainers.emulator;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

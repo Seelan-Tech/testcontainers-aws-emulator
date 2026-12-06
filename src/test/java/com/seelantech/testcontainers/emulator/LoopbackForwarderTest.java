@@ -1,4 +1,4 @@
-package com.seelantech.testcontainers.awsemulator;
+package com.seelantech.testcontainers.emulator;
 
 import org.junit.jupiter.api.Test;
 

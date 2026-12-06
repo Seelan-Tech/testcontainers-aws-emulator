@@ -1,4 +1,4 @@
-package com.seelantech.testcontainers.awsemulator;
+package com.seelantech.testcontainers.emulator;
 
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +21,7 @@ class EmulatorVersionTest {
             BufferedReader reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8))
         ) {
             assertThat(reader.lines().filter(line -> line.startsWith("ARG EMULATOR_VERSION=")).collect(Collectors.toList()))
-                .containsExactly("ARG EMULATOR_VERSION=" + AwsEmulatorContainer.DEFAULT_VERSION);
+                .containsExactly("ARG EMULATOR_VERSION=" + EmulatorContainer.DEFAULT_VERSION);
         }
     }
 }

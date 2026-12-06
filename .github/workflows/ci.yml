@@ -3,6 +3,7 @@ name: CI
 on:
   pull_request:
   workflow_dispatch:
+  workflow_call:
   push:
     branches: [main]
 
@@ -32,7 +33,7 @@ jobs:
       - name: Pull Emulator Console
         run: |
           image=$(grep -oE 'ghcr\.io/seelan-tech/emulator-console:[^"]+' \
-            src/test/java/com/seelantech/testcontainers/awsemulator/EmulatorConsoleTest.java)
+            src/test/java/com/seelantech/testcontainers/emulator/EmulatorConsoleTest.java)
           docker pull "$image"
 
       # The first test to need it also builds the emulator image from AWS's signed package.
