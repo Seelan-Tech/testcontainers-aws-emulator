@@ -25,7 +25,7 @@ try (EmulatorContainer emulator = new EmulatorContainer()) {
 }
 ```
 
-Java 8 or later, and Docker. Until the first release, use it as a source or composite build.
+Java 8 or later, and Docker. Until the first release, use it as a source or composite build, which needs Gradle 9 or later.
 
 ## Try it
 

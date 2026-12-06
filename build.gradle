@@ -1,7 +1,6 @@
 plugins {
     id 'java-library'
-    // 0.36 and later need Gradle 9
-    id 'com.vanniktech.maven.publish' version '0.35.0'
+    id 'com.vanniktech.maven.publish' version '0.37.0'
 }
 
 repositories {
