@@ -4,11 +4,13 @@ Starts a throwaway [AWS Emulator](https://github.com/aws/aws-emulator) for Java 
 
 ## Usage
 
-Nothing is released yet. Once it is:
+From Maven Central:
 
 ```groovy
-testImplementation 'com.seelantech:testcontainers-emulator:<version>'
+testImplementation 'com.seelantech:testcontainers-emulator:0.1.0'
 ```
+
+The AWS SDK is not included. Add the modules your tests use, such as `software.amazon.awssdk:s3` and `software.amazon.awssdk:apache5-client`.
 
 ```java
 try (EmulatorContainer emulator = new EmulatorContainer()) {
@@ -25,7 +27,7 @@ try (EmulatorContainer emulator = new EmulatorContainer()) {
 }
 ```
 
-Java 8 or later, and Docker. Until the first release, use it as a source or composite build, which needs Gradle 9 or later.
+Java 8 or later, and Docker. To try unreleased changes, use a composite build, which needs Gradle 9 or later.
 
 ## Try it
 
@@ -85,8 +87,10 @@ Update `DEFAULT_VERSION` and `ARG EMULATOR_VERSION` in
 
 ## Releasing
 
-Publish a GitHub release tagged `v<version>`, then publish the uploaded deployment in the
-[Central Portal](https://central.sonatype.com/publishing/deployments). A released version cannot be changed or removed.
+Publish a GitHub release tagged `v<version>`. After CI passes and the `maven-central` environment is approved, the
+workflow uploads the version and waits for the Central Portal to validate it. Check the deployment, then publish it in the
+[Central Portal](https://central.sonatype.com/publishing/deployments), or drop it. A released version cannot be changed
+or removed.
 
 The `maven-central` environment needs these secrets: `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` (a Central
 Portal user token), `SIGNING_KEY` (the ASCII-armored GPG private key) and `SIGNING_PASSWORD`. The public key must be
