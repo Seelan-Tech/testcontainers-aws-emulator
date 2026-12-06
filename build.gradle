@@ -1,9 +1,8 @@
 plugins {
     id 'java-library'
+    // 0.36 and later need Gradle 9
+    id 'com.vanniktech.maven.publish' version '0.35.0'
 }
-
-group = 'com.seelantech'
-version = '0.1.0-SNAPSHOT'
 
 repositories {
     mavenCentral()
@@ -13,7 +12,6 @@ java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(17)
     }
-    withSourcesJar()
 }
 
 tasks.named('compileJava') {
@@ -32,7 +30,7 @@ dependencies {
     testImplementation 'software.amazon.awssdk:s3'
     testImplementation 'software.amazon.awssdk:sqs'
     testImplementation 'software.amazon.awssdk:sts'
-    testImplementation 'software.amazon.awssdk:apache-client'
+    testImplementation 'software.amazon.awssdk:apache5-client'
     testImplementation 'software.amazon.awssdk:url-connection-client'
     testRuntimeOnly 'ch.qos.logback:logback-classic:1.6.8'
 }
@@ -48,7 +46,39 @@ tasks.named('test') {
 tasks.register('demo', JavaExec) {
     description = 'Starts an emulator, shows it in Emulator Console and waits for Enter.'
     classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.seelantech.testcontainers.awsemulator.Demo'
+    mainClass = 'com.seelantech.testcontainers.emulator.Demo'
     standardInput = System.in
     systemProperty 'consoleUrl', providers.gradleProperty('consoleUrl').getOrElse('http://127.0.0.1:3000')
+}
+
+// The plugin adds the sources and Javadoc jars. group and version are in gradle.properties.
+mavenPublishing {
+    publishToMavenCentral()
+    signAllPublications()
+
+    pom {
+        name = 'Testcontainers support for AWS Emulator'
+        description = 'Testcontainers support for AWS Emulator. An independent open source project, not affiliated with AWS.'
+        url = 'https://github.com/Seelan-Tech/testcontainers-emulator'
+        inceptionYear = '2026'
+        licenses {
+            license {
+                name = 'MIT License'
+                url = 'https://opensource.org/license/mit'
+                distribution = 'repo'
+            }
+        }
+        developers {
+            developer {
+                id = 'Seelan-Tech'
+                name = 'Seelan Technologies LLC'
+                url = 'https://github.com/Seelan-Tech'
+            }
+        }
+        scm {
+            url = 'https://github.com/Seelan-Tech/testcontainers-emulator'
+            connection = 'scm:git:https://github.com/Seelan-Tech/testcontainers-emulator.git'
+            developerConnection = 'scm:git:ssh://git@github.com/Seelan-Tech/testcontainers-emulator.git'
+        }
+    }
 }

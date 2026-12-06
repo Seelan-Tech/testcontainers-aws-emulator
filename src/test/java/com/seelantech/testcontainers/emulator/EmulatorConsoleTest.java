@@ -1,4 +1,4 @@
-package com.seelantech.testcontainers.awsemulator;
+package com.seelantech.testcontainers.emulator;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -12,7 +12,7 @@ import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.DockerImageName;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
-import software.amazon.awssdk.http.apache.ApacheHttpClient;
+import software.amazon.awssdk.http.apache5.Apache5HttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 
@@ -53,7 +53,7 @@ class EmulatorConsoleTest {
                 "\"authMode\":\"static\",\"accessKeyId\":\"a\",\"secretAccessKey\":\"b\"}"
             );
 
-            try (AwsEmulatorContainer emulator = new AwsEmulatorContainer().withConsole(url)) {
+            try (EmulatorContainer emulator = new EmulatorContainer().withConsole(url)) {
                 emulator.start();
 
                 JsonNode targets = send(url.resolve("/api/targets"), null);
@@ -91,7 +91,7 @@ class EmulatorConsoleTest {
                             )
                         )
                         .httpClient(
-                            ApacheHttpClient.builder().tlsTrustManagersProvider(emulator::getTrustManagers).build()
+                            Apache5HttpClient.builder().tlsTrustManagersProvider(emulator::getTrustManagers).build()
                         )
                         .build()
                 ) {
@@ -106,7 +106,7 @@ class EmulatorConsoleTest {
     @Test
     void startsWithoutAConsole() {
         try (
-            AwsEmulatorContainer emulator = new AwsEmulatorContainer().withConsole(URI.create("http://127.0.0.1:1"))
+            EmulatorContainer emulator = new EmulatorContainer().withConsole(URI.create("http://127.0.0.1:1"))
         ) {
             emulator.start();
 
@@ -117,7 +117,7 @@ class EmulatorConsoleTest {
 
     @Test
     void refusesToSendCredentialsToAnotherMachine() {
-        try (AwsEmulatorContainer emulator = new AwsEmulatorContainer()) {
+        try (EmulatorContainer emulator = new EmulatorContainer()) {
             assertThatThrownBy(() -> emulator.withConsole(URI.create("http://console.example.com:3000")))
                 .isInstanceOf(IllegalArgumentException.class);
         }

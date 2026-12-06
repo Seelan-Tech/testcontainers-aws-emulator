@@ -1,4 +1,4 @@
-package com.seelantech.testcontainers.awsemulator;
+package com.seelantech.testcontainers.emulator;
 
 import com.github.dockerjava.api.command.CreateContainerCmd;
 import com.github.dockerjava.api.command.InspectContainerResponse;
@@ -44,7 +44,7 @@ import javax.net.ssl.TrustManagerFactory;
  * Telemetry is off unless {@code EMULATOR_TELEMETRY} is set to {@code on}. The container is limited to 2 GiB of
  * memory without swap. Credentials and the TLS certificate change on every start.
  */
-public class AwsEmulatorContainer extends GenericContainer<AwsEmulatorContainer> {
+public class EmulatorContainer extends GenericContainer<EmulatorContainer> {
 
     /**
      * Emulator version installed by the no-argument constructor.
@@ -84,7 +84,7 @@ public class AwsEmulatorContainer extends GenericContainer<AwsEmulatorContainer>
     /**
      * Builds the emulator image on first use. Later runs reuse Docker's build cache.
      */
-    public AwsEmulatorContainer() {
+    public EmulatorContainer() {
         super(buildImage());
         init();
     }
@@ -92,22 +92,22 @@ public class AwsEmulatorContainer extends GenericContainer<AwsEmulatorContainer>
     /**
      * @param dockerImageName a prebuilt emulator image
      */
-    public AwsEmulatorContainer(String dockerImageName) {
+    public EmulatorContainer(String dockerImageName) {
         this(DockerImageName.parse(dockerImageName));
     }
 
     /**
      * @param dockerImageName a prebuilt emulator image
      */
-    public AwsEmulatorContainer(DockerImageName dockerImageName) {
+    public EmulatorContainer(DockerImageName dockerImageName) {
         super(dockerImageName);
         dockerImageName.assertCompatibleWith(IMAGE_NAME);
         init();
     }
 
     private static Future<String> buildImage() {
-        return new ImageFromDockerfile("localhost/testcontainers-aws-emulator:" + DEFAULT_VERSION, false)
-            .withFileFromClasspath("Dockerfile", "com/seelantech/testcontainers/awsemulator/Dockerfile")
+        return new ImageFromDockerfile("localhost/testcontainers-emulator:" + DEFAULT_VERSION, false)
+            .withFileFromClasspath("Dockerfile", "com/seelantech/testcontainers/emulator/Dockerfile")
             .withBuildArg("EMULATOR_VERSION", DEFAULT_VERSION);
     }
 
@@ -277,7 +277,7 @@ public class AwsEmulatorContainer extends GenericContainer<AwsEmulatorContainer>
      *
      * @return this container
      */
-    public AwsEmulatorContainer withAuthDisabled() {
+    public EmulatorContainer withAuthDisabled() {
         this.authEnabled = false;
         return self();
     }
@@ -286,7 +286,7 @@ public class AwsEmulatorContainer extends GenericContainer<AwsEmulatorContainer>
      * @param bytes memory limit for the container, without swap
      * @return this container
      */
-    public AwsEmulatorContainer withMemoryLimit(long bytes) {
+    public EmulatorContainer withMemoryLimit(long bytes) {
         if (bytes <= 0) {
             throw new IllegalArgumentException("Memory limit must be positive");
         }
@@ -299,7 +299,7 @@ public class AwsEmulatorContainer extends GenericContainer<AwsEmulatorContainer>
      *
      * @return this container
      */
-    public AwsEmulatorContainer withConsole() {
+    public EmulatorContainer withConsole() {
         return withConsole(URI.create("http://127.0.0.1:3000"));
     }
 
@@ -311,7 +311,7 @@ public class AwsEmulatorContainer extends GenericContainer<AwsEmulatorContainer>
      * @param url the console's address, with a port
      * @return this container
      */
-    public AwsEmulatorContainer withConsole(URI url) {
+    public EmulatorContainer withConsole(URI url) {
         boolean loopback = Arrays.asList("localhost", "127.0.0.1", "[::1]").contains(url.getHost());
         if (!"http".equals(url.getScheme()) || !loopback || url.getPort() == -1) {
             throw new IllegalArgumentException("Expected a local console such as http://127.0.0.1:3000, got " + url);
@@ -329,14 +329,23 @@ public class AwsEmulatorContainer extends GenericContainer<AwsEmulatorContainer>
         return started(endpoint);
     }
 
+    /**
+     * @return the only region the emulator serves
+     */
     public String getRegion() {
         return REGION;
     }
 
+    /**
+     * @return this run's access key ID
+     */
     public String getAccessKey() {
         return started(accessKey);
     }
 
+    /**
+     * @return this run's secret access key
+     */
     public String getSecretKey() {
         return started(secretKey);
     }

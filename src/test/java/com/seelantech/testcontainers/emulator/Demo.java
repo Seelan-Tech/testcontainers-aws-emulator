@@ -1,9 +1,9 @@
-package com.seelantech.testcontainers.awsemulator;
+package com.seelantech.testcontainers.emulator;
 
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.sync.RequestBody;
-import software.amazon.awssdk.http.apache.ApacheHttpClient;
+import software.amazon.awssdk.http.apache5.Apache5HttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 
@@ -19,7 +19,7 @@ public class Demo {
 
     public static void main(String[] args) throws IOException {
         URI console = URI.create(System.getProperty("consoleUrl", "http://127.0.0.1:3000"));
-        try (AwsEmulatorContainer emulator = new AwsEmulatorContainer().withConsole(console)) {
+        try (EmulatorContainer emulator = new EmulatorContainer().withConsole(console)) {
             emulator.start();
 
             try (
@@ -32,7 +32,7 @@ public class Demo {
                             AwsBasicCredentials.create(emulator.getAccessKey(), emulator.getSecretKey())
                         )
                     )
-                    .httpClient(ApacheHttpClient.builder().tlsTrustManagersProvider(emulator::getTrustManagers).build())
+                    .httpClient(Apache5HttpClient.builder().tlsTrustManagersProvider(emulator::getTrustManagers).build())
                     .build()
             ) {
                 s3.createBucket(r -> r.bucket("demo-from-java"));

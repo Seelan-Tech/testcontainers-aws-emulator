@@ -1,4 +1,4 @@
-package com.seelantech.testcontainers.awsemulator;
+package com.seelantech.testcontainers.emulator;
 
 import org.junit.jupiter.api.Test;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
@@ -8,7 +8,7 @@ import software.amazon.awssdk.core.client.builder.SdkSyncClientBuilder;
 import software.amazon.awssdk.core.client.config.SdkAdvancedClientOption;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.http.SdkHttpClient;
-import software.amazon.awssdk.http.apache.ApacheHttpClient;
+import software.amazon.awssdk.http.apache5.Apache5HttpClient;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -22,15 +22,15 @@ import java.util.Collections;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class AwsEmulatorContainerTest {
+class EmulatorContainerTest {
 
     @Test
     void servesAwsSdkClientsOverHttps() {
-        try (AwsEmulatorContainer emulator = new AwsEmulatorContainer()) {
+        try (EmulatorContainer emulator = new EmulatorContainer()) {
             emulator.start();
 
             try (
-                S3Client s3 = client(S3Client.builder(), emulator, apache(emulator));
+                S3Client s3 = client(S3Client.builder(), emulator, apache5(emulator));
                 SqsClient sqs = client(SqsClient.builder(), emulator, urlConnection(emulator))
             ) {
                 s3.createBucket(r -> r.bucket("orders"));
@@ -48,13 +48,13 @@ class AwsEmulatorContainerTest {
 
     @Test
     void rejectsWrongCredentialsUnlessAuthIsDisabled() {
-        try (AwsEmulatorContainer emulator = new AwsEmulatorContainer()) {
+        try (EmulatorContainer emulator = new EmulatorContainer()) {
             emulator.start();
             try (StsClient sts = wrongCredentials(emulator)) {
                 assertThatThrownBy(sts::getCallerIdentity).isInstanceOf(StsException.class);
             }
         }
-        try (AwsEmulatorContainer emulator = new AwsEmulatorContainer().withAuthDisabled()) {
+        try (EmulatorContainer emulator = new EmulatorContainer().withAuthDisabled()) {
             emulator.start();
             try (StsClient sts = wrongCredentials(emulator)) {
                 assertThat(sts.getCallerIdentity().account()).isEqualTo("000000000000");
@@ -64,7 +64,7 @@ class AwsEmulatorContainerTest {
 
     @Test
     void appliesSafeDefaults() {
-        try (AwsEmulatorContainer emulator = new AwsEmulatorContainer()) {
+        try (EmulatorContainer emulator = new EmulatorContainer()) {
             emulator.start();
 
             assertThat(emulator.getLogs()).contains("telemetry: disabled");
@@ -78,7 +78,7 @@ class AwsEmulatorContainerTest {
 
     @Test
     void picksUpNewCredentialsAndCertificateAfterRestart() {
-        try (AwsEmulatorContainer emulator = new AwsEmulatorContainer()) {
+        try (EmulatorContainer emulator = new EmulatorContainer()) {
             emulator.start();
             String certificate = emulator.getCaCertificatePem();
             String accessKey = emulator.getAccessKey();
@@ -89,7 +89,7 @@ class AwsEmulatorContainerTest {
 
             assertThat(emulator.getCaCertificatePem()).isNotEqualTo(certificate);
             assertThat(emulator.getAccessKey()).isNotEqualTo(accessKey);
-            try (StsClient sts = client(StsClient.builder(), emulator, apache(emulator))) {
+            try (StsClient sts = client(StsClient.builder(), emulator, apache5(emulator))) {
                 assertThat(sts.getCallerIdentity().account()).isEqualTo("000000000000");
             }
         }
@@ -98,12 +98,12 @@ class AwsEmulatorContainerTest {
     // The route used when Docker is on another host: SigV4 and TLS must both survive the extra hop.
     @Test
     void servesSignedRequestsThroughTheForwarder() throws Exception {
-        try (AwsEmulatorContainer emulator = new AwsEmulatorContainer()) {
+        try (EmulatorContainer emulator = new EmulatorContainer()) {
             emulator.start();
 
             try (
                 LoopbackForwarder forwarder = new LoopbackForwarder("127.0.0.1", emulator.getMappedPort(9297));
-                S3Client s3 = client(S3Client.builder(), emulator, apache(emulator),
+                S3Client s3 = client(S3Client.builder(), emulator, apache5(emulator),
                     URI.create("https://127.0.0.1:" + forwarder.getPort()))
             ) {
                 s3.createBucket(r -> r.bucket("forwarded"));
@@ -114,27 +114,27 @@ class AwsEmulatorContainerTest {
         }
     }
 
-    private static StsClient wrongCredentials(AwsEmulatorContainer emulator) {
+    private static StsClient wrongCredentials(EmulatorContainer emulator) {
         return StsClient
             .builder()
             .endpointOverride(emulator.getEndpoint())
             .region(Region.of(emulator.getRegion()))
             .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create("wrong", "wrong")))
-            .httpClient(apache(emulator))
+            .httpClient(apache5(emulator))
             .build();
     }
 
-    private static SdkHttpClient apache(AwsEmulatorContainer emulator) {
-        return ApacheHttpClient.builder().tlsTrustManagersProvider(emulator::getTrustManagers).build();
+    private static SdkHttpClient apache5(EmulatorContainer emulator) {
+        return Apache5HttpClient.builder().tlsTrustManagersProvider(emulator::getTrustManagers).build();
     }
 
-    private static SdkHttpClient urlConnection(AwsEmulatorContainer emulator) {
+    private static SdkHttpClient urlConnection(EmulatorContainer emulator) {
         return UrlConnectionHttpClient.builder().tlsTrustManagersProvider(emulator::getTrustManagers).build();
     }
 
     private static <B extends AwsClientBuilder<B, C> & SdkSyncClientBuilder<B, C>, C> C client(
         B builder,
-        AwsEmulatorContainer emulator,
+        EmulatorContainer emulator,
         SdkHttpClient httpClient
     ) {
         return client(builder, emulator, httpClient, emulator.getEndpoint());
@@ -142,7 +142,7 @@ class AwsEmulatorContainerTest {
 
     private static <B extends AwsClientBuilder<B, C> & SdkSyncClientBuilder<B, C>, C> C client(
         B builder,
-        AwsEmulatorContainer emulator,
+        EmulatorContainer emulator,
         SdkHttpClient httpClient,
         URI endpoint
     ) {

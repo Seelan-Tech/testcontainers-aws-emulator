@@ -1,11 +1,17 @@
-# Testcontainers for the AWS Emulator
+# Testcontainers support for AWS Emulator
 
 Starts a throwaway [AWS Emulator](https://github.com/aws/aws-emulator) for Java tests. Not affiliated with AWS.
 
 ## Usage
 
+Nothing is released yet. Once it is:
+
+```groovy
+testImplementation 'com.seelantech:testcontainers-emulator:<version>'
+```
+
 ```java
-try (AwsEmulatorContainer emulator = new AwsEmulatorContainer()) {
+try (EmulatorContainer emulator = new EmulatorContainer()) {
     emulator.start();
 
     S3Client s3 = S3Client.builder()
@@ -14,12 +20,12 @@ try (AwsEmulatorContainer emulator = new AwsEmulatorContainer()) {
         .credentialsProvider(StaticCredentialsProvider.create(
             AwsBasicCredentials.create(emulator.getAccessKey(), emulator.getSecretKey())))
         .overrideConfiguration(c -> c.putAdvancedOption(SdkAdvancedClientOption.DISABLE_HOST_PREFIX_INJECTION, true))
-        .httpClient(ApacheHttpClient.builder().tlsTrustManagersProvider(emulator::getTrustManagers).build())
+        .httpClient(Apache5HttpClient.builder().tlsTrustManagersProvider(emulator::getTrustManagers).build())
         .build();
 }
 ```
 
-Java 8 or later, and Docker. Publishing is not set up yet; use it as a source or composite build.
+Java 8 or later, and Docker. Until the first release, use it as a source or composite build.
 
 ## Try it
 
@@ -34,8 +40,8 @@ JAVA_HOME=$(/usr/libexec/java_home -v 17) ./gradlew test
 
 ## Behaviour
 
-- **Image.** Built on first use from AWS's signed RPM, version `AwsEmulatorContainer.DEFAULT_VERSION`, with the
-  GPG signature checked. To use a prebuilt one, such as Emulator Console's: `new AwsEmulatorContainer("aws-emulator")`.
+- **Image.** Built on first use from AWS's signed RPM, version `EmulatorContainer.DEFAULT_VERSION`, with the
+  GPG signature checked. To use a prebuilt one, such as Emulator Console's: `new EmulatorContainer("aws-emulator")`.
 - **Runs beside your own emulator.** It gets a random port and mounts nothing from your home directory.
 - **Telemetry** is off. `withEnv("EMULATOR_TELEMETRY", "on")` allows it.
 - **Memory** is capped at 2 GiB, without swap: `withMemoryLimit(bytes)`.
@@ -45,7 +51,7 @@ JAVA_HOME=$(/usr/libexec/java_home -v 17) ./gradlew test
 ## Inspecting a test emulator in Emulator Console
 
 ```java
-try (AwsEmulatorContainer emulator = new AwsEmulatorContainer().withConsole()) {
+try (EmulatorContainer emulator = new EmulatorContainer().withConsole()) {
     emulator.start();
     // set a breakpoint here, then open the link from the log
 }
@@ -75,7 +81,16 @@ at a forwarder in the test JVM, on loopback, which relays the encrypted bytes. N
 ## Changing the emulator version
 
 Update `DEFAULT_VERSION` and `ARG EMULATOR_VERSION` in
-`src/main/resources/com/seelantech/testcontainers/awsemulator/Dockerfile`.
+`src/main/resources/com/seelantech/testcontainers/emulator/Dockerfile`.
+
+## Releasing
+
+Publish a GitHub release tagged `v<version>`, then publish the uploaded deployment in the
+[Central Portal](https://central.sonatype.com/publishing/deployments). A released version cannot be changed or removed.
+
+The `maven-central` environment needs these secrets: `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` (a Central
+Portal user token), `SIGNING_KEY` (the ASCII-armored GPG private key) and `SIGNING_PASSWORD`. The public key must be
+on a key server.
 
 ## License
 
